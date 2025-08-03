@@ -7,8 +7,8 @@ class TetrisPiece:
         self.name = name
         self.rotations = rotations
         self.spawn_rotation = rotations["spawn"]
-        self.width = self.spawn_rotation.shape[1]  # Width of the spawn state
-        self.height = self.spawn_rotation.shape[0]  # Height of the spawn state
+        self.width = self.spawn_rotation.shape[1]
+        self.height = self.spawn_rotation.shape[0] 
 class LocalTetris:
     def __init__(self):
         self.grid = np.zeros((20, 10), dtype=int)
@@ -17,19 +17,17 @@ class LocalTetris:
         self.current_piece = self.get_next_piece()
         self.current_rotation_key = "spawn"
         self.next_piece = self.get_next_piece()
-        #self.held_piece = None
         self.game_over = False
-        #self.can_hold = True
         self.score = 0
         self.cleared_lines = 0
     
     def define_tetris_pieces(self):
         pieces = {
             "I": TetrisPiece("I", {
-                "spawn": np.array([[1, 1, 1, 1]]),  # Default horizontal
-                "clockwise": np.array([[1], [1], [1], [1]]),  # Vertical
-                "counterclockwise": np.array([[1], [1], [1], [1]]),  # Same as clockwise for "I"
-                "flip": np.array([[1, 1, 1, 1]])  # Same as spawn
+                "spawn": np.array([[1, 1, 1, 1]]),
+                "clockwise": np.array([[1], [1], [1], [1]]),
+                "counterclockwise": np.array([[1], [1], [1], [1]]),
+                "flip": np.array([[1, 1, 1, 1]])
             }),
             "J": TetrisPiece("J", {
                 "spawn": np.array([[1, 0, 0], [1, 1, 1]]),
@@ -44,7 +42,7 @@ class LocalTetris:
                 "flip": np.array([[1, 1, 1], [1, 0, 0]])
             }),
             "O": TetrisPiece("O", {
-                "spawn": np.array([[1, 1], [1, 1]]),  # Static (no rotations)
+                "spawn": np.array([[1, 1], [1, 1]]),
                 "clockwise": np.array([[1, 1], [1, 1]]),
                 "counterclockwise": np.array([[1, 1], [1, 1]]),
                 "flip": np.array([[1, 1], [1, 1]])
@@ -86,9 +84,7 @@ class LocalTetris:
         self.current_piece = self.get_next_piece()
         self.current_rotation_key = "spawn" 
         self.next_piece = self.get_next_piece()
-        #self.held_piece = None 
         self.game_over = False
-        #self.can_hold = True
         self.score = 0
         self.cleared_lines = 0
         return self.get_state()
@@ -102,12 +98,12 @@ class LocalTetris:
             3: "counterclockwise"
         }
         self.place_piece(rotation_map[rotation], x)
-        self.game_over = self.is_terminal_state()
-        reward = self.reward() 
-        reward = reward - 5 if self.game_over else 0
         self.current_piece = self.next_piece
         self.current_rotation_key = "spawn"
         self.next_piece = self.get_next_piece()
+        self.game_over = self.is_terminal_state()
+        reward = self.reward() 
+        reward = reward - 5 if self.game_over else 0
         return self.get_state(), reward, self.game_over 
 
     def place_piece(self, rotation, column):
@@ -132,13 +128,9 @@ class LocalTetris:
         return np.any(grid_section + piece_shape > 1)
 
     def is_terminal_state(self):
-        return any(self.grid[0])
+        return any(self.grid[0]) or not self.get_legal_actions()
     
     def get_state(self):
-        current_piece = self.one_hot_encode(self.current_piece)
-        next_piece = self.one_hot_encode(self.next_piece)
-        #held_piece = self.one_hot_encode(self.held_piece)
-        #can_hold = 1 if self.can_hold else 0
         holes = self.calculate_holes()
         bumpiness = self.get_bumpiness()
         height = self.get_total_height()
@@ -166,7 +158,7 @@ class LocalTetris:
     def get_next_states(self):
         next_states = {}
         legal_actions = self.get_legal_actions()
-        backup = self.snapshot_state()
+        backup = self.save_state()
         for action in legal_actions:
             _, _, _ = self.step(action[0], action[1])
             next_states[action] = self.get_state() 
@@ -174,7 +166,7 @@ class LocalTetris:
         return next_states
     
 
-    def snapshot_state(self):
+    def save_state(self):
         return copy.deepcopy({
             "grid": self.grid,
             "current_piece": self.current_piece,
@@ -195,25 +187,20 @@ class LocalTetris:
         self.bag = copy.deepcopy(state["bag"])
         self.cleared_lines = copy.deepcopy(state["lines_cleared"])
 
-    def one_hot_encode(self, piece: TetrisPiece, all_pieces=["I", "J", "L", "O", "S", "T", "Z"]):
-        if piece is not None:
-            return all_pieces.index(piece.name)
-        return -1  # or len(all_pieces) if you want to reserve an index for "None"
-
     def calculate_holes(self):
         holes = 0
-        for col in range(10):  # Iterate through each column
-            column = self.grid[:, col]  # Extract the column
-            block_found = False  # Flag to check if we've found a block
+        for col in range(10):
+            column = self.grid[:, col] 
+            block_found = False
             for cell in column:
                 if cell > 0:
-                    block_found = True  # Start counting holes after the first block
+                    block_found = True
                 elif block_found and cell == 0:
-                    holes += 1  # Count empty cells below a block
+                    holes += 1
         return holes
     
     def get_state_size(self):
-        return 4
+        return 4 #[lines cleared, holes, bumpiness, height]
     
     def get_game_score(self):
         return self.score
@@ -233,7 +220,7 @@ class LocalTetris:
         elif lines_cleared == 3:
             reward += 400
         elif lines_cleared == 4:
-            reward += 1200  # Tetris
+            reward += 1600
         self.score += reward
         self.cleared_lines = lines_cleared
         return reward
@@ -245,13 +232,12 @@ class LocalTetris:
             if len(filled_indices) == 0:
                 heights.append(0)
             else:
-                # Height = total rows - first filled row index
                 height = self.grid.shape[0] - filled_indices[0]
                 heights.append(height)
         return heights
     def get_bumpiness(self):
-        heights = self.get_column_heights()
+        heights = [int(h) for h in self.get_column_heights()]
         return sum(abs(heights[i] - heights[i + 1]) for i in range(len(heights) - 1))
     def get_total_height(self):
-        return sum(self.get_column_heights())
+        return sum(int(h) for h in self.get_column_heights())
 

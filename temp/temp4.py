@@ -1,5 +1,5 @@
 from temp1 import DQNAgent
-from temp2 import Tetris
+from temp2 import LocalTetris
 from datetime import datetime
 from statistics import mean
 from tqdm import tqdm
@@ -7,11 +7,11 @@ from tqdm import tqdm
 
 # Run dqn with Tetris
 def dqn():
-    env = Tetris()
-    episodes = 2000 # total number of episodes
-    max_steps = 25000 # max number of steps per game (None for infinite)
+    env: LocalTetris= LocalTetris()
+    episodes = 1600 # total number of episodes
+    max_steps = 20000 # max number of steps per game (None for infinite)
     epsilon_stop_episode = 1500 # at what episode the random exploration stops
-    mem_size = 20000 # maximum number of steps stored by the agent
+    mem_size = 30000 # maximum number of steps stored by the agent
     discount = 0.95 # discount in the Q-learning formula (see DQNAgent)
     batch_size = 512 # number of actions to consider in each training
     epochs = 1 # number of epochs per training
@@ -45,7 +45,7 @@ def dqn():
             steps = 0
 
             if render_every and episode % render_every == 0:
-                render = True
+                render = False
             else:
                 render = False
 
@@ -53,12 +53,12 @@ def dqn():
             while not done and (not max_steps or steps < max_steps):
                 # state -> action
                 next_states = {tuple(v):k for k, v in env.get_next_states().items()}
-                print(next_states.keys())
+                if not next_states:
+                    break
                 best_state = agent.best_state(next_states.keys())
                 best_action = next_states[best_state]
 
-                reward, done = env.play(best_action[0], best_action[1], render=render,
-                                        render_delay=render_delay)
+                _, reward, done = env.step(best_action[0], best_action[1])
                 
                 agent.add_to_memory(current_state, best_state, reward, done)
                 current_state = best_state
